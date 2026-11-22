@@ -1,4 +1,4 @@
-# سند نیازمندی‌های نرم‌افزار (SRS)
+# سند نیازمندی‌های نرم‌افزار - Software Requirements Specification (SRS)
 
 ## سیستم مدیریت کتابخانه دانشگاه (University Library System)
 
