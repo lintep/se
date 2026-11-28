@@ -62,6 +62,56 @@ java -Dfile.encoding=UTF-8 -jar target/library-system.jar 9090     # پورت د
 
 پایگاه داده (`library.db`) در پوشه‌ی جاری ساخته می‌شود؛ در اولین اجرا داده‌های نمونه (مدیر، کارمند `emp1`، دانشجویان `stu1` و `stu2`، سه کتاب و یک درخواست امانت) وارد می‌شوند. برای بازگشت به داده‌های اولیه، سرور را متوقف و فایل `library.db` را حذف کنید.
 
+## اجرا با Docker
+
+بدون نیاز به نصب جاوا و Maven روی سیستم؛ فقط Docker لازم است. کد و API تغییری نکرده‌اند.
+
+```bash
+# ساخت image (Maven داخل Docker اجرا می‌شود)
+docker build -t library-system .
+
+# اجرا روی پورت 8080 با ذخیره‌ی دائمی پایگاه داده در Volume با نام library-data
+docker run -d --name library -p 8080:8080 -v library-data:/data library-system
+```
+
+یا با Docker Compose:
+
+```bash
+docker compose up -d --build
+```
+
+سپس `http://localhost:8080/ui/` (رابط وب) و `http://localhost:8080/api` (API) در دسترس است.
+
+- **ماندگاری داده:** فایل `library.db` داخل `/data` کانتینر ساخته می‌شود. تا زمانی که Volume را حذف نکنید، با حذف یا ساخت دوباره‌ی کانتینر داده می‌ماند.
+- **استفاده از پایگاه داده‌ی موجود یا دسترسی مستقیم به فایل:** به‌جای Volume نام‌دار، پوشه‌ی میزبان را متصل کنید (فایل `library.db` را در آن بگذارید):
+  `docker run -d -p 8080:8080 -v "$(pwd)/data:/data" library-system`
+- **تغییر پورت بیرونی:** `-p 9090:8080`. برای تغییر پورت داخل کانتینر، آن را بعد از نام image بدهید (مثلاً `library-system 9090` و `-p 9090:9090`).
+- **لاگ:** `docker logs -f library` ؛ **توقف و حذف:** `docker stop library && docker rm library`.
+- **پاک‌کردن کامل داده‌ها:** `docker volume rm library-data` (غیرقابل بازگشت).
+
+### اگر هنگام build خطای دانلود Maven گرفتید
+
+خطایی مثل `Could not transfer artifact ... from/to central ... Read timed out` یعنی کانتینر ساخت به Maven Central (`repo.maven.apache.org`) دسترسی ندارد. دو راه:
+
+**راه ۱ — آینه‌ی Maven (mirror) به‌جای Maven Central**
+
+```bash
+docker build --build-arg MAVEN_MIRROR=<آدرس-آینه> -t library-system .
+# با Compose:  MAVEN_MIRROR=<آدرس-آینه> docker compose up -d --build
+```
+
+به‌جای `<آدرس-آینه>` آدرس Nexus سازمان یا آینه‌ای که از شبکه‌ی شما در دسترس است را بگذارید. مثلاً `https://maven.aliyun.com/repository/public` یا `https://repo.huaweicloud.com/repository/maven/` (دسترسی آن‌ها از شبکه‌ی شما بررسی نشده است).
+
+**راه ۲ — ساخت jar روی سیستم خودتان و کپی در image** (Maven داخل Docker اجرا نمی‌شود)
+
+```bash
+mvn clean package
+docker build -f Dockerfile.local -t library-system .
+docker run -d --name library -p 8080:8080 -v library-data:/data library-system
+```
+
+در این حالت فقط `mvn` روی سیستم شما باید به وابستگی‌ها دسترسی داشته باشد (یا از قبل در `~/.m2` دانلود شده باشند).
+
 ## رابط کاربری وب
 
 صفحه‌ی اصلی `http://localhost:8080/ui/` است و هر منو یک entry point جداگانه دارد؛ گزینه‌های هر صفحه همان گزینه‌های منوی کنسولی قبلی‌اند:

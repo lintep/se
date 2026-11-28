@@ -1,0 +1,15 @@
+services:
+  library:
+    build:
+      context: .
+      # برای ساخت بدون Maven داخل Docker: dockerfile: Dockerfile.local
+      args:
+        MAVEN_MIRROR: ${MAVEN_MIRROR:-}
+    ports:
+      - "8080:8080"
+    volumes:
+      - library-data:/data
+    restart: unless-stopped
+
+volumes:
+  library-data:
